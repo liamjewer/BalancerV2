@@ -4,6 +4,7 @@
 #include "imu.h"
 
 #include <iostream>
+#include <cmath>
 #include <fstream>
 #include <chrono>
 #include <thread>
@@ -153,23 +154,9 @@ void periodic(float dt, int current_tick){
             const std::string key = value.begin().key();
             const float val = value.begin().value().get<float>();
 
-            if (key == "left_pwm_deadband" && val > 0 && val < 0.25){
-                l_wheel.pwm_deadband = val;
-            }else if (key == "right_pwm_deadband" && val > 0 && val < 0.25){
-                r_wheel.pwm_deadband = val;
-            }else if (key == "imu_filter_alpha" && val > 0 && val < 1){
-                imu.alpha = val;
-            }else if (key == "k_p_balance" && val > 0 && val < 0.3){
-                k_p_balance = val;
-            }else if (key == "k_i_balance" && val > 0 && val < 0.1){
-                k_i_balance = val;
-            }else if (key == "k_d_balance" && val > 0 && val < 0.05){
-                k_d_balance = val;
-            }else if (key == "sp_balance" && val > -10 && val < 10){
-                sp_balance = val;
+            if (!apply_tuning(key, val)) {
+                py.send("info", key + " rejected (out of range)");
             }
-            
-            save_tuning();
         }else if(type == "bat"){
             const float val = value.begin().value().get<float>();
             v_batt_filtered = 0.9 * v_batt_filtered + 0.1 * val;
@@ -234,47 +221,46 @@ double uptime_s() {
     return duration<double>(steady_clock::now() - program_start).count();
 }
 
-bool save_tuning(const std::string& filepath) {
-    nlohmann::json j = {
-        {"left_pwm_deadband",  l_wheel.pwm_deadband},
-        {"right_pwm_deadband", r_wheel.pwm_deadband},
-        {"imu_filter_alpha",          imu.alpha},
-        {"k_p_balance",        k_p_balance},
-        {"k_i_balance",        k_i_balance},
-        {"k_d_balance",        k_d_balance},
-        {"sp_balance",         sp_balance}
-    };
-
-    std::ofstream file(filepath);
-    if (!file.is_open()) {
-        std::cerr << "Failed to open " << filepath << " for writing.\n";
-        return false;
-    }
-
-    file << j.dump(4) << std::endl;
-    return true;
-}
-
 bool load_tuning(const std::string& filepath) {
     std::ifstream file(filepath);
-    if (!file.is_open()) {
-        return false;
-    }
+    if (!file.is_open()) return false;
 
     try {
         nlohmann::json j = nlohmann::json::parse(file);
+        if (!j.is_object()) return false;
 
-        l_wheel.pwm_deadband = j.value("left_pwm_deadband",  l_wheel.pwm_deadband);
-        r_wheel.pwm_deadband = j.value("right_pwm_deadband", r_wheel.pwm_deadband);
-        imu.alpha            = j.value("imu_filter_alpha",   imu.alpha);
-        k_p_balance          = j.value("k_p_balance",        k_p_balance);
-        k_i_balance          = j.value("k_i_balance",        k_i_balance);
-        k_d_balance          = j.value("k_d_balance",        k_d_balance);
-        sp_balance           = j.value("sp_balance",         sp_balance);
-
+        for (auto& [key, val] : j.items()) {
+            if (!val.is_number()) continue;
+            if (!apply_tuning(key, val.get<float>())) {
+                std::cerr << "load_tuning: rejected " << key << "\n";
+            }
+        }
         return true;
-    } catch (const nlohmann::json::parse_error& e) {
-        std::cerr << "JSON parse error: " << e.what() << '\n';
+    } catch (const nlohmann::json::exception& e) {
+        std::cerr << "load_tuning error: " << e.what() << '\n';
         return false;
     }
+}
+
+bool apply_tuning(const std::string& key, float v) {
+    if (!std::isfinite(v)) return false;
+
+    if (key == "left_pwm_deadband" && v >= 0.0f && v <= 0.25f) {
+        l_wheel.pwm_deadband = v;
+    } else if (key == "right_pwm_deadband" && v >= 0.0f && v <= 0.25f) {
+        r_wheel.pwm_deadband = v;
+    } else if (key == "imu_filter_alpha" && v >= 0.0f && v <= 1.0f) {
+        imu.alpha = v;
+    } else if (key == "k_p_balance" && v >= 0.0f && v <= 0.3f) {
+        k_p_balance = v;
+    } else if (key == "k_i_balance" && v >= 0.0f && v <= 0.1f) {
+        k_i_balance = v;
+    } else if (key == "k_d_balance" && v >= 0.0f && v <= 0.05f) {
+        k_d_balance = v;
+    } else if (key == "sp_balance" && v >= -10.0f && v <= 10.0f) {
+        sp_balance = v;
+    } else {
+        return false;
+    }
+    return true;
 }
