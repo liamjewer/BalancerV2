@@ -148,7 +148,7 @@ class Robot:
 
             current_ctrl_msg = self.control_loop.get_next_msg()
 
-        self.control_loop.send("bat", self.battery.get_voltage()); // send battery to control loop
+        self.control_loop.send("bat", self.battery.get_voltage()) # send battery to control loop
 
         # check for hmi messages and handle them
         current_hmi_msg = self.hmi.get_next_msg()
@@ -228,8 +228,8 @@ class Robot:
         self.control_loop.send("enable", True) # pass enable signal to the control loop
         self.hmi.send("state", "STATIONARY") # pass state to hmi
 
-        self.right_ear.go_to(90)
-        self.left_ear.go_to(90)
+        # self.right_ear.go_to(90)
+        # self.left_ear.go_to(90)
 
     def stationary_periodic(self):
         pass

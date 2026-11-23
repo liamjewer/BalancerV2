@@ -142,6 +142,7 @@ void periodic(float dt, int current_tick){
             exit(EXIT_SUCCESS);
         }else if(type == "disable"){
             enabled = false;
+            l_wheel.disable(); //disables both (STBY low)
             l_wheel.set_duty(0.0f);
             r_wheel.set_duty(0.0f);
         }else if(type == "enable"){
@@ -152,19 +153,19 @@ void periodic(float dt, int current_tick){
             const std::string key = value.begin().key();
             const float val = value.begin().value().get<float>();
 
-            if (key == "left_pwm_deadband"){
+            if (key == "left_pwm_deadband" && val > 0 && val < 0.25){
                 l_wheel.pwm_deadband = val;
-            }else if (key == "right_pwm_deadband"){
+            }else if (key == "right_pwm_deadband" && val > 0 && val < 0.25){
                 r_wheel.pwm_deadband = val;
-            }else if (key == "imu_filter_alpha"){
+            }else if (key == "imu_filter_alpha" && val > 0 && val < 1){
                 imu.alpha = val;
-            }else if (key == "k_p_balance"){
+            }else if (key == "k_p_balance" && val > 0 && val < 0.3){
                 k_p_balance = val;
-            }else if (key == "k_i_balance"){
+            }else if (key == "k_i_balance" && val > 0 && val < 0.1){
                 k_i_balance = val;
-            }else if (key == "k_d_balance"){
+            }else if (key == "k_d_balance" && val > 0 && val < 0.05){
                 k_d_balance = val;
-            }else if (key == "sp_balance"){
+            }else if (key == "sp_balance" && val > -10 && val < 10){
                 sp_balance = val;
             }
             
@@ -179,11 +180,16 @@ void periodic(float dt, int current_tick){
     imu.update(&dt);
 
     if(enabled){
-        output_balance = calculate_balance_PID(dt);
+        if(std::abs(imu.get_pitch()) < 10){
+            output_balance = calculate_balance_PID(dt);
 
-        const float batt_comp_factor = batt_nominal / v_batt_filtered;
-        l_wheel.set_duty(output_balance*batt_comp_factor);
-        r_wheel.set_duty(output_balance*batt_comp_factor);
+            const float batt_comp_factor = batt_nominal / v_batt_filtered;
+            l_wheel.set_duty(output_balance*batt_comp_factor);
+            r_wheel.set_duty(output_balance*batt_comp_factor);
+        }else{
+            l_wheel.set_duty(0.0f);
+            r_wheel.set_duty(0.0f);
+        }
     }
 
     // call motor periodics

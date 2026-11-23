@@ -157,43 +157,43 @@
           <tr>
             <td>Left Motor</td>
             <td>pwm deadband</td>
-            <td><input type="number" step="0.001" value="0"></td>
+            <td><input type="number" step="0.001" min="0" max="0.25" value="0"></td>
             <td><button class="row-sync" data-constant="left_pwm_deadband"><i data-lucide="refresh-cw"></i></button></td>
           </tr>
           <tr>
             <td>Right Motor</td>
             <td>pwm deadband</td>
-            <td><input type="number" step="0.001" value="0"></td>
+            <td><input type="number" step="0.001" min="0" max="0.25" value="0"></td>
             <td><button class="row-sync" data-constant="right_pwm_deadband"><i data-lucide="refresh-cw"></i></button></td>
           </tr>
           <tr>
             <td>IMU</td>
             <td>filter (α)</td>
-            <td><input type="number" step="0.001" value="0"></td>
+            <td><input type="number" step="0.001" min="0" max="1" value="0"></td>
             <td><button class="row-sync" data-constant="imu_filter_alpha"><i data-lucide="refresh-cw"></i></button></td>
           </tr>
           <tr>
             <td>Balance</td>
             <td>Kp</td>
-            <td><input type="number" step="0.001" value="0"></td>
+            <td><input type="number" step="0.001" min="0" max="0.3" value="0"></td>
             <td><button class="row-sync" data-constant="k_p_balance"><i data-lucide="refresh-cw"></i></button></td>
           </tr>
           <tr>
             <td>Balance</td>
             <td>Ki</td>
-            <td><input type="number" step="0.001" value="0"></td>
+            <td><input type="number" step="0.001" min="0" max="0.1" value="0"></td>
             <td><button class="row-sync" data-constant="k_i_balance"><i data-lucide="refresh-cw"></i></button></td>
           </tr>
           <tr>
             <td>Balance</td>
             <td>Kd</td>
-            <td><input type="number" step="0.001" value="0"></td>
+            <td><input type="number" step="0.001" min="0" max="0.05" value="0"></td>
             <td><button class="row-sync" data-constant="k_d_balance"><i data-lucide="refresh-cw"></i></button></td>
           </tr>
           <tr>
             <td>Balance</td>
             <td>sp</td>
-            <td><input type="number" step="0.001" value="0"></td>
+            <td><input type="number" step="0.001" min="-10" max="10" value="0"></td>
             <td><button class="row-sync" data-constant="sp_balance"><i data-lucide="refresh-cw"></i></button></td>
           </tr>
         </tbody>
