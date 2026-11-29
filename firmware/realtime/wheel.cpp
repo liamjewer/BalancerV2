@@ -16,6 +16,8 @@ namespace {
 constexpr int AS5600_ADDR = 0x36;
 constexpr uint8_t REG_RAW_ANGLE = 0x0C;
 const std::string PWM_CHIP = "/sys/class/pwm/pwmchip0";
+constexpr float MAX_STEP = 0.2f; //rate limiting step limit
+
 using Val = gpiod::line::value;
 
 void sysfs_write(const std::string& path, long value) {
@@ -107,7 +109,7 @@ bool Wheel::init() {
 void Wheel::set_duty(float duty) {
     if (!dir_request) return; // init() not done
 
-    duty = -(std::clamp(duty, -1.0f, 1.0f));
+    duty = -rate_limit(std::clamp(duty, -1.0f, 1.0f));
 
     float magnitude = std::fabs(duty);
     if (magnitude > 0.0f)
@@ -153,6 +155,9 @@ void Wheel::enable()  {
 }
 
 void Wheel::disable() {
+    last_duty = 0.0f;
+    set_duty(0.0f);
+
     if (stby_request)
         stby_request->set_value(STBY_PIN, Val::INACTIVE);
 }
@@ -167,4 +172,15 @@ float Wheel::get_speed() const {
 
 float Wheel::get_position() const {
     return position;
+}
+
+float Wheel::rate_limit(float target) {
+    float step = std::clamp(target - last_duty, -MAX_STEP, MAX_STEP);
+    rate_limited = (std::abs(step - (target - last_duty)) > 1e-6f);
+    last_duty += step;
+    return last_duty;
+}
+
+bool Wheel::is_rate_limited() const {
+    return rate_limited;
 }

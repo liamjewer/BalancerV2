@@ -36,6 +36,7 @@ public:
     void set_duty(float duty);
     float get_speed() const; // measured, filtered, m/s
     float get_position() const; // accumulated distance, m
+    bool is_rate_limited() const;
 
 private:
     static constexpr unsigned STBY_PIN = 22;
@@ -45,6 +46,9 @@ private:
 
     float position = 0.0f;
     float speed = 0.0f;
+
+    float last_duty = 0.0f;
+    bool  rate_limited = false;
 
     // encoder
     int i2c_fd = -1;
@@ -65,4 +69,5 @@ private:
     bool encoder_init();
     bool driver_init();
     void encoder_update(float* dt);
+    float rate_limit(float target);
 };

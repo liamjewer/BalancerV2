@@ -5,6 +5,7 @@
 
 #include <iostream>
 #include <cmath>
+#include <algorithm>
 #include <fstream>
 #include <chrono>
 #include <thread>
@@ -16,6 +17,10 @@
 // constants
 const float batt_nominal = 11.1; //V (3s LiPo)
 float v_batt_filtered = batt_nominal;
+
+constexpr int LOOP_HZ   = 200;
+constexpr double PERIOD_MS = 1000.0 / LOOP_HZ;
+constexpr auto PERIOD = std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double, std::milli>(PERIOD_MS));
 
 float k_p_balance = 0.12f; //tunable
 float k_i_balance = 0.0f; //tunable
@@ -30,10 +35,6 @@ float output_balance = 0.0f; //graphed
 //history
 float integral_balance = 0.0f;
 float prev_err_balance = 0.0f;
-
-constexpr int LOOP_HZ   = 200;
-constexpr double PERIOD_MS = 1000.0 / LOOP_HZ;
-constexpr auto   PERIOD    = std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double, std::milli>(PERIOD_MS));
 
 Imu imu;
 
@@ -127,8 +128,6 @@ void init(){
     if (!l_ok || !r_ok) { //handle errors
         py.send("info", "wheel init failed");
     }
-    l_wheel.pwm_deadband = 0.03;
-    r_wheel.pwm_deadband = 0.02;
     //start at 0
     l_wheel.set_duty(0.0f);
     r_wheel.set_duty(0.0f);
@@ -143,7 +142,8 @@ void periodic(float dt, int current_tick){
             exit(EXIT_SUCCESS);
         }else if(type == "disable"){
             enabled = false;
-            l_wheel.disable(); //disables both (STBY low)
+            l_wheel.disable(); // will stop both wheels via STBY
+            r_wheel.disable();
             l_wheel.set_duty(0.0f);
             r_wheel.set_duty(0.0f);
         }else if(type == "enable"){
@@ -156,6 +156,12 @@ void periodic(float dt, int current_tick){
 
             if (!apply_tuning(key, val)) {
                 py.send("info", key + " rejected (out of range)");
+            }else{
+                if (!save_tuning()){ 
+                    py.send("info", "failed to save tuning");
+                }else{
+                    py.send("info", "Tuning Saved");
+                }
             }
         }else if(type == "bat"){
             const float val = value.begin().value().get<float>();
@@ -168,11 +174,13 @@ void periodic(float dt, int current_tick){
 
     if(enabled){
         if(std::abs(imu.get_pitch()) < 10){
-            output_balance = calculate_balance_PID(dt);
+            output_balance = calculate_balance_PID(dt / 1000.0f);
+
+            float rl_out = std::clamp(output_balance, -1.0f, 1.0f);
 
             const float batt_comp_factor = batt_nominal / v_batt_filtered;
-            l_wheel.set_duty(output_balance*batt_comp_factor);
-            r_wheel.set_duty(output_balance*batt_comp_factor);
+            l_wheel.set_duty(rl_out*batt_comp_factor);
+            r_wheel.set_duty(rl_out*batt_comp_factor);
         }else{
             l_wheel.set_duty(0.0f);
             r_wheel.set_duty(0.0f);
@@ -196,7 +204,8 @@ void periodic(float dt, int current_tick){
             {"i",      i_balance},
             {"d",      d_balance},
             {"sp_balance", sp_balance},
-            {"output_balance_duty", output_balance}
+            {"output_balance_duty", output_balance},
+            {"rate_limited", (l_wheel.is_rate_limited() || r_wheel.is_rate_limited()) ? 1 : 0}
         });
     }
 
@@ -210,7 +219,7 @@ float calculate_balance_PID(float dt){
     integral_balance += err_balance * dt;
     i_balance = integral_balance * k_i_balance;
 
-    d_balance = (err_balance - prev_err_balance) / dt * k_d_balance;
+    d_balance = -simu.get_pitch_rate() * k_d_balance; // use raw gyro pitch rate reading rather than derriving the filtered pitch
     prev_err_balance = err_balance;
 
     return p_balance + i_balance + d_balance;
@@ -219,6 +228,27 @@ float calculate_balance_PID(float dt){
 double uptime_s() {
     using namespace std::chrono;
     return duration<double>(steady_clock::now() - program_start).count();
+}
+
+bool save_tuning(const std::string& filepath) {
+    nlohmann::json j = {
+        {"left_pwm_deadband",  l_wheel.pwm_deadband},
+        {"right_pwm_deadband", r_wheel.pwm_deadband},
+        {"imu_filter_alpha",          imu.alpha},
+        {"k_p_balance",        k_p_balance},
+        {"k_i_balance",        k_i_balance},
+        {"k_d_balance",        k_d_balance},
+        {"sp_balance",         sp_balance}
+    };
+
+    std::ofstream file(filepath);
+    if (!file.is_open()) {
+        std::cerr << "Failed to open " << filepath << " for writing.\n";
+        return false;
+    }
+
+    file << j.dump(4) << std::endl;
+    return true;
 }
 
 bool load_tuning(const std::string& filepath) {

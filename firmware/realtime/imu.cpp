@@ -55,7 +55,7 @@ void Imu::update(float* dt) {
     float ax = s16(0) / ACCEL_LSB_PER_G;
     float ay = s16(2) / ACCEL_LSB_PER_G;
     float az = s16(4) / ACCEL_LSB_PER_G;
-    float gy = s16(10) / GYRO_LSB_PER_DPS;
+    pitch_rate_ = s16(10) / GYRO_LSB_PER_DPS;
 
     float accel_pitch = std::atan2(-ax, std::sqrt(ay * ay + az * az)) * 180.0f / M_PI;
 
@@ -64,5 +64,5 @@ void Imu::update(float* dt) {
         first_ = false;
         return;
     }
-    pitch_ = alpha * (pitch_ + gy * (*dt/1000)) + (1.0f - alpha) * accel_pitch;
+    pitch_ = alpha * (pitch_ + pitch_rate_ * (*dt/1000)) + (1.0f - alpha) * accel_pitch;
 }
