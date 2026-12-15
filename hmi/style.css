@@ -266,19 +266,19 @@ main {
     padding: 5% 0;
 }
 
-#hmiLat{
+#hmiLat {
     grid-area: hmi;
 }
 
-#pipeLat{
+#pipeLat {
     grid-area: pipe;
 }
 
-#controlFreq{
+#controlFreq {
     grid-area: control;
 }
 
-#roboFreq{
+#roboFreq {
     grid-area: robot;
 }
 
@@ -326,7 +326,7 @@ main {
     box-shadow: var(--blue-light) 0 0 5px;
     transform-origin: 50% 100%;
     transform: rotate(calc(var(--start) + var(--p) * var(--sweep)));
-    transition: transform 0.3s ease-out;
+    transition: transform 2s ease-in-out;
 }
 
 .gauge .hub {

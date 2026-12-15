@@ -4,6 +4,9 @@ const ws = new WebSocket(`ws://${location.hostname}:${PORT}`);
 
 const stateReadout = document.getElementById("stateReadout");
 
+const clamp = (val, min, max) => Math.min(Math.max(val, min), max);
+const inRange = (val, min, max) => val >= min && val <= max;
+
 clientConsole = document.getElementById("console");
 connectionIndicator = document.getElementById("connection");
 
@@ -46,24 +49,60 @@ ws.onmessage = (event) => {
     case "pyPong":
       robotPongTime = performance.now();
       robotLatency = robotPongTime - robotPingTime;
-      hmiLat = document.getElementById("hmiLat");
-      hmiLat.style = "--p: " + (1.0-(robotLatency/100)) + ";";
+      const hmiLat = document.getElementById("hmiLat");
+      hmiLat.style = "--p: " + clamp(1.0-(robotLatency/100), 0, 1) + ";";
+      const hmiGaugeParts = hmiLat.querySelectorAll(".needle, .hub");
+
+      if(inRange(1.0-(robotLatency/100), 0, 1)){
+        hmiGaugeParts.forEach(el => el.style.backgroundColor = "");
+      }else{
+        hmiGaugeParts.forEach(el => el.style.backgroundColor = "red");
+      }
+
       hmiLat.querySelector('.reading').textContent = robotLatency.toFixed(2) + " ms";
+
       break;
     case "ctrl_hz":
       controlFrequency = document.getElementById("controlFreq");
-      controlFrequency.style = "--p: " + (msg.value/200) + ";";
+      controlFrequency.style = "--p: " + clamp(msg.value/200, 0, 1) + ";";
       controlFrequency.querySelector('.reading').textContent = msg.value.toFixed(2) + " Hz";
+      
+      const cfGaugeParts = controlFrequency.querySelectorAll(".needle, .hub");
+
+      if(inRange(msg.value/200, 0, 1)){
+        cfGaugeParts.forEach(el => el.style.backgroundColor = "");
+      }else{
+        cfGaugeParts.forEach(el => el.style.backgroundColor = "red");
+      }
+
       break;
     case "robo_hz":
-      controlFrequency = document.getElementById("robotFreq");
-      controlFrequency.style = "--p: " + (msg.value/100) + ";";
-      controlFrequency.querySelector('.reading').textContent = msg.value.toFixed(2) + " Hz";
+      const robotFrequency = document.getElementById("robotFreq");
+      robotFrequency.style = "--p: " + clamp(msg.value/100, 0, 1) + ";";
+      robotFrequency.querySelector('.reading').textContent = msg.value.toFixed(2) + " Hz";
+      
+      const rfGaugeParts = robotFrequency.querySelectorAll(".needle, .hub");
+
+      if(inRange(msg.value/100, 0, 1)){
+        rfGaugeParts.forEach(el => el.style.backgroundColor = "");
+      }else{
+        rfGaugeParts.forEach(el => el.style.backgroundColor = "red");
+      }
+
       break;
     case "cpp_lat":
-      pipeLat = document.getElementById("pipeLat");
-      pipeLat.style = "--p: " + (1.0-(msg.value/1000)) + ";";
+      const pipeLat = document.getElementById("pipeLat");
+      pipeLat.style = "--p: " + clamp(1.0-(msg.value/1000), 0, 1) + ";";
       pipeLat.querySelector('.reading').textContent = msg.value.toFixed(2) + " μs";
+      
+      const cppGaugeParts = pipeLat.querySelectorAll(".needle, .hub");
+
+      if(inRange(1.0-(msg.value/1000), 0, 1)){
+        cppGaugeParts.forEach(el => el.style.backgroundColor = "");
+      }else{
+        cppGaugeParts.forEach(el => el.style.backgroundColor = "red");
+      }
+
       break;
     case "telemetry": {
       const { t, tilt, rspeed, lspeed } = msg.value;
@@ -87,10 +126,12 @@ ws.onmessage = (event) => {
       rSpeedReadout.textContent = (rspeed * 100).toFixed(2); // m/s to cm/s
       lSpeedReadout.textContent = (lspeed * 100).toFixed(2); // m/s to cm/s
       runtimeReadout.textContent = t.toFixed(2);
+      
       break;
     }
     case "uptime":
       uptimeReadout.textContent = msg.value.toFixed(2);
+      
       break;
     case "battery":
       const rawPercent = ((msg.value - 11.4) / (12.6 - 11.4)) * 100;
@@ -98,6 +139,7 @@ ws.onmessage = (event) => {
 
       battery.textContent = msg.value.toFixed(2) + " V";
       battery.style.backgroundImage = `linear-gradient(90deg, var(--blue) ${percent}%, var(--bg) ${percent}%)`;
+      
       break;
     default:
       console.log("received:", msg);
