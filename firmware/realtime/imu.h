@@ -10,6 +10,7 @@ public:
     void  update(float* dt);
     float get_pitch() const { return pitch_; }
     float get_pitch_rate() const { return pitch_rate_; }
+    void set_dlpf(int cfg);
 
 private:
     int   fd_ = -1;

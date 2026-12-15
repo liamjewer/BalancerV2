@@ -1,9 +1,10 @@
 {
+    "filter_balance": 3,
     "imu_filter_alpha": 0.9800000190734863,
-    "k_d_balance": 0.0020000000949949026,
+    "k_d_balance": 0.0,
     "k_i_balance": 0.0,
-    "k_p_balance": 0.14000000059604645,
+    "k_p_balance": 0.15000000596046448,
     "left_pwm_deadband": 0.029999999329447746,
     "right_pwm_deadband": 0.019999999552965164,
-    "sp_balance": -1.100000023841858
+    "sp_balance": -1.0
 }

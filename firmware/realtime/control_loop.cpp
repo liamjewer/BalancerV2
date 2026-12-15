@@ -25,6 +25,7 @@ constexpr auto PERIOD = std::chrono::duration_cast<std::chrono::steady_clock::du
 float k_p_balance = 0.12f; //tunable
 float k_i_balance = 0.0f; //tunable
 float k_d_balance = 0.0f; //tunable
+int filter_balance = 3; //tunable (gyro DLPF setting, 1-6)
 float sp_balance = 0.0f; //tunable and graphed
 float err_balance = 0.0f; //graphed
 float p_balance = 0.0f; //graphed
@@ -172,8 +173,14 @@ void periodic(float dt, int current_tick){
     //update pitch
     imu.update(&dt);
 
-    if(enabled){
-        if(std::abs(imu.get_pitch()) < 10){
+    static bool engaged = false;
+    const float pitch = std::abs(imu.get_pitch());
+
+    if (!enabled || pitch > 10.0f) engaged = false;
+    else if (pitch < 4.0f) engaged = true;
+
+    if (enabled) {
+        if (engaged) {
             output_balance = calculate_balance_PID(dt / 1000.0f);
 
             float rl_out = std::clamp(output_balance, -1.0f, 1.0f);
@@ -181,7 +188,11 @@ void periodic(float dt, int current_tick){
             const float batt_comp_factor = batt_nominal / v_batt_filtered;
             l_wheel.set_duty(rl_out*batt_comp_factor);
             r_wheel.set_duty(rl_out*batt_comp_factor);
-        }else{
+        } else {
+            integral_balance = 0.0f;
+            prev_err_balance = 0.0f;
+            err_balance = p_balance = i_balance = d_balance = 0.0f;
+            output_balance = 0.0f;
             l_wheel.set_duty(0.0f);
             r_wheel.set_duty(0.0f);
         }
@@ -219,7 +230,7 @@ float calculate_balance_PID(float dt){
     integral_balance += err_balance * dt;
     i_balance = integral_balance * k_i_balance;
 
-    d_balance = -simu.get_pitch_rate() * k_d_balance; // use raw gyro pitch rate reading rather than derriving the filtered pitch
+    d_balance = imu.get_pitch_rate() * k_d_balance; // use raw gyro pitch rate reading rather than derriving the filtered pitch
     prev_err_balance = err_balance;
 
     return p_balance + i_balance + d_balance;
@@ -238,6 +249,7 @@ bool save_tuning(const std::string& filepath) {
         {"k_p_balance",        k_p_balance},
         {"k_i_balance",        k_i_balance},
         {"k_d_balance",        k_d_balance},
+        {"filter_balance", filter_balance},
         {"sp_balance",         sp_balance}
     };
 
@@ -289,6 +301,9 @@ bool apply_tuning(const std::string& key, float v) {
         k_d_balance = v;
     } else if (key == "sp_balance" && v >= -10.0f && v <= 10.0f) {
         sp_balance = v;
+    } else if (key == "filter_balance" && v >= 1.0f && v <= 6.0f && v == std::floor(v)) {
+        filter_balance = static_cast<int>(v);
+        imu.set_dlpf(filter_balance);
     } else {
         return false;
     }
