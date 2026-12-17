@@ -21,6 +21,8 @@
   <!-- imports/libraries -->
   <script src="libraries/lucide.min.js"></script>
   <script src="libraries/chart.umd.js"></script>
+  <script src="libraries/hammer.min.js"></script>
+  <script src="libraries/chartjs-plugin-zoom.min.js"></script>
 
   <!-- custom scripts -->
   <script src="scripts/robot_link.js" defer></script> <!-- must be first -->
@@ -246,7 +248,13 @@
         <label><input type="checkbox" value="rate_limited">rateLimited</label>
       </div>
 
-      <button id="pause"><i data-lucide="pause"></i></button>
+      <div id="windowControls">
+        <button id="pause"><i data-lucide="pause"></i></button>
+        <button id="resetZoom"><i data-lucide="rotate-ccw"></i></button>
+        <button id="exportCsv"><i data-lucide="download"></i></button>
+        Window: <input type="range" id="windowSlider" min="5" max="60" step="1" value="10">
+        <span id="windowLabel">10</span> s
+      </div>
     </div>
 
     <span id="console"></span>

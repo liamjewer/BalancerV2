@@ -54,11 +54,19 @@ pip install -r firmware/robot/requirements.txt
 ```bash
 sudo apt update
 sudo apt install build-essential nlohmann-json3-dev
+sudo apt install build-essential nlohmann-json3-dev libgpiod-dev
+```
+
+### Camera streaming (ustreamer)
+```bash
+sudo apt install ustreamer
 ```
 
 ### Build and run
 ```bash
 sudo bash build.sh
+-- OR --
+sudo bash build_and_run.sh
 ```
 Compiles `firmware/realtime/` to `build/control_loop`, then launches the Python supervisor, which starts the control loop on core 3. Root is required for real-time scheduling (`SCHED_FIFO`).
 
@@ -71,13 +79,17 @@ This repository is open-source under the terms of the [MIT License](LICENSE).
 * HMI icons provided by [Lucide Icons](https://lucide.dev)
 * Controller visualization provided by [e7d/gamepad-viewer](https://github.com/e7d/gamepad-viewer?tab=readme-ov-file)
 * Data charting provided by [Chart.js](https://www.chartjs.org)
+    * Chart zoom and pan provided by [chartjs-plugin-zoom](https://github.com/chartjs/chartjs-plugin-zoom)
+    * Touch gesture handling provided by [Hammer.js](https://github.com/hammerjs/hammer.js)
 ### Python Libraries
 * Communication handling provided by [websockets](https://pypi.org/project/websockets/)
 * GPIO functionality handling by [RPi.GPIO](https://pypi.org/project/RPi.GPIO/)
+* I2C access provided by [smbus2](https://pypi.org/project/smbus2/)
 ### C++ Libraries
 * JSON message processing provided by [nlohmann/json](https://github.com/nlohmann/json)
+* GPIO functionality handling by [libgpiod](https://git.kernel.org/pub/scm/libs/libgpiod/libgpiod.git)
 ### Additional 3rd Party Software
-* Camera streaming provided by [ustreamer](https://github.com/pikvm/ustreamer)
+* Camera streaming provided by [ustreamer](https://github.com/pikvm/ustreamer) (GPLv3, built and run separately, not bundled)
 
 <!-- MARKDOWN LINKS -->
 [license-shield]: https://img.shields.io/github/license/liamjewer/BalancerV2?style=for-the-badge

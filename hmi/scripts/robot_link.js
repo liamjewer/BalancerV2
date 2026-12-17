@@ -20,7 +20,7 @@ runtimeReadout = document.getElementById("runtime");
 battery = document.getElementById("battery");
 
 const samples = [];
-var graphWindow = 500; // 10 s at 50 Hz
+var graphWindow = 3500; // 60 s at 50 Hz max graph window, trimmed in updateGraph()
 
 robotPingTime = 0.0;
 robotPongTime = 0.0;
