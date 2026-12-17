@@ -246,7 +246,8 @@ class Robot:
         self.hmi.send("state", "TELEOPERATED")
 
     def teleoperated_periodic(self):
-        log.info(f"Axis L X: {self.gamepad.leftJoystickX}")
+        self.control_loop.send("drive", self.gamepad.leftJoystickY)
+        self.control_loop.send("turn", self.gamepad.rightJoystickX)
 
     def handle(self, command):
         if self.current_state != State.DISABLED:

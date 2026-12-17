@@ -18,10 +18,17 @@
 const float batt_nominal = 11.1; //V (3s LiPo)
 float v_batt_filtered = batt_nominal;
 
-constexpr int LOOP_HZ   = 200;
+constexpr int LOOP_HZ = 200;
 constexpr double PERIOD_MS = 1000.0 / LOOP_HZ;
 constexpr auto PERIOD = std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double, std::milli>(PERIOD_MS));
 
+float l_out = 0.0f;
+float r_out = 0.0f;
+
+constexpr float MAX_DRIVE_STRENGTH = 0.25f;
+constexpr float MAX_TURN_STRENGTH = 0.3f;
+
+//balance subsystem
 float k_p_balance = 0.12f; //tunable
 float k_i_balance = 0.0f; //tunable
 float k_d_balance = 0.0f; //tunable
@@ -136,6 +143,9 @@ void init(){
 
 // runs every tick (in front of the scenes)
 void periodic(float dt, int current_tick){
+    l_out = 0.0f;
+    r_out = 0.0f;
+
     // check for messages from python
     while (auto msg = py.get_next_msg()) {
         auto& [type, value] = *msg;
@@ -145,8 +155,6 @@ void periodic(float dt, int current_tick){
             enabled = false;
             l_wheel.disable(); // will stop both wheels via STBY
             r_wheel.disable();
-            l_wheel.set_duty(0.0f);
-            r_wheel.set_duty(0.0f);
         }else if(type == "enable"){
             enabled = true;
             l_wheel.enable(); //enables both (STBY high)
@@ -167,6 +175,14 @@ void periodic(float dt, int current_tick){
         }else if(type == "bat"){
             const float val = value.begin().value().get<float>();
             v_batt_filtered = 0.9 * v_batt_filtered + 0.1 * val;
+        }else if(type == "drive"){
+            const float val = value.begin().value().get<float>();
+            l_out += val * MAX_DRIVE_STRENGTH;
+            r_out += val * MAX_DRIVE_STRENGTH;
+        }else if(type == "turn"){
+            const float val = value.begin().value().get<float>();
+            l_out -= val * MAX_TURN_STRENGTH;
+            r_out += val * MAX_TURN_STRENGTH;
         }
     }
 
@@ -186,17 +202,21 @@ void periodic(float dt, int current_tick){
             float rl_out = std::clamp(output_balance, -1.0f, 1.0f);
 
             const float batt_comp_factor = batt_nominal / v_batt_filtered;
-            l_wheel.set_duty(rl_out*batt_comp_factor);
-            r_wheel.set_duty(rl_out*batt_comp_factor);
+            l_out += rl_out*batt_comp_factor;
+            r_out += rl_out*batt_comp_factor;
         } else {
             integral_balance = 0.0f;
             prev_err_balance = 0.0f;
             err_balance = p_balance = i_balance = d_balance = 0.0f;
             output_balance = 0.0f;
-            l_wheel.set_duty(0.0f);
-            r_wheel.set_duty(0.0f);
+            l_out = 0.0f;
+            r_out = 0.0f;
         }
     }
+
+    //set motor duties
+    l_wheel.set_duty(l_out);
+    r_wheel.set_duty(r_out);
 
     // call motor periodics
     l_wheel.periodic(&dt);
@@ -219,7 +239,6 @@ void periodic(float dt, int current_tick){
             {"rate_limited", (l_wheel.is_rate_limited() || r_wheel.is_rate_limited()) ? 1 : 0}
         });
     }
-
 }
 
 float calculate_balance_PID(float dt){
